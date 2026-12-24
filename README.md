@@ -1,6 +1,6 @@
 # LiveTools
 
-Live streaming tools written in Scheme, using Racket on the server and
+Live streaming tools written in Scheme, using Racket CS on the server and
 [BiwaScheme Interop](https://github.com/SmbdyRttn/Biwascheme-Interop) in the
 browser. The current working component is an OBS-compatible KICK chat overlay.
 
