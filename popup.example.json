@@ -1,0 +1,15 @@
+{
+  "directory": "public/popup",
+  "starting-soon": {
+    "image": "image.png",
+    "script": "blink"
+  },
+  "be-right-back": {
+    "image": "be-right-back.png",
+    "script": "blink"
+  },
+  "ending-soon": {
+    "image": "ending-soon.png",
+    "script": "blink"
+  }
+}

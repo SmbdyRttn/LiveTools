@@ -1,0 +1,21 @@
+# Racket / DrRacket
+compiled/
+*.zo
+*.dep
+*.bak
+
+# Runtime output
+*.log
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+popup.json
+Kick-GetToken.ps1
+*.pem
+*.key
+
+# Operating system files
+.DS_Store
+Thumbs.db
