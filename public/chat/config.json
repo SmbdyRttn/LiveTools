@@ -1,0 +1,19 @@
+{
+  "messageLimit":             4,
+  "messageDirection":         "top",
+  "messageAutoScroll":        false,
+  "messageAnimationName":     "slide",
+  "messageAnimationDuration": 350,
+  "messageExitTimeout":       1000,
+  "messageLifetime":          false,
+  "messageBackgroundSequence": "random",
+  "messageBackgrounds":       [
+    "chat/backgrounds/01.svg",
+    "chat/backgrounds/02.svg",
+    "chat/backgrounds/03.svg",
+    "chat/backgrounds/04.svg",
+    "chat/backgrounds/05.svg",
+    "chat/backgrounds/06.svg",
+    "chat/backgrounds/07.svg"
+  ]
+}
