@@ -1,0 +1,16 @@
+.container {
+  display: flex;
+  justify-content: center;
+  align-items:     left;
+  height: 2000;
+  width: 2999;
+  margin: 200px 200px;
+}
+
+
+.column {
+  display:        flex; 
+  flex-direction: column;
+  gap:            6px;
+  align-items:    flex-start;
+}
