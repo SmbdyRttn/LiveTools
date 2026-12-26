@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <link rel="stylesheet" href="/settings/styles.css">
+    <title>
+      Live Tools - Chat Settings
+    </title>
+    <script src="https://cdn.jsdelivr.net/gh/SmbdyRttn/Biwascheme-Interop@v0.8.3-interop.3/dist/biwascheme.js"></script>
+  </head>
+  <body>
+    <main class="container">
+      <h1>Live Tools - Chat Settings</h1>
+      <div class="setting">
+        <label for="message-lifetime">Message Lifetime</label>
+        <input id="message-lifetime" type="number" min="0">
+      </div>
+      <div class="setting">
+        <label for="message-limit">Message Limit</label>
+        <input id="message-limit" type="number" min="1">
+      </div>
+      <div class="setting">
+        <label for="message-exit-timeout">Message Exit Timeout</label>
+        <input id="message-exit-timeout" type="number" min="0">
+      </div>
+      <div class="setting">
+        <label for="message-animation-name">Message Animation</label>
+        <select id="message-animation-name">
+          <option value="fade">Fade</option>
+          <option value="slide">Slide</option>
+          <option value="scale">Scale</option>
+          <option value="none">None</option>
+        </select>
+      </div>
+      <div class="setting">
+        <label for="message-animation-duration">Animation Duration</label>
+        <input id="message-animation-duration" type="number" min="1">
+      </div>
+      <div class="setting">
+        <label for="message-direction">Message Direction</label>
+        <select id="message-direction">
+          <option value="top">Top</option>
+          <option value="bottom">Bottom</option>
+        </select>
+      </div>
+      <div class="setting">
+        <label for="message-auto-scroll">Auto Scroll</label>
+        <input id="message-auto-scroll" type="checkbox">
+      </div>
+      <div class="setting">
+        <label for="message-background-sequence">Background Sequence</label>
+        <select id="message-background-sequence">
+          <option value="linear">Linear</option>
+          <option value="random">Random</option>
+        </select>
+      </div>
+      <div class="setting background-setting">
+        <h2>Message Backgrounds</h2>
+        <div id="background-list"></div>
+        <div class="background-input">
+          <input id="background-path" 
+                 type="text" 
+                 placeholder="/chat/backgrounds/image.svg">
+          <button id="add-background" type="button">Add</button>
+        </div>
+      </div>
+      <div>
+        <button id="save-settings" type="button">Save Settings</button>
+      </div>
+      <a href="/">Home</a> 
+      <p id="save-status" role="status"></p>
+    </main>
+    <script type="text/biwascheme">
+      (load "/settings/script.scm")
+    </script>
+  </body>
+</html>
