@@ -16,6 +16,12 @@ body {
   background-repeat:   no-repeat;
 }
 
+.message.has-background {
+  box-sizing:   border-box;
+  aspect-ratio: 5 / 1;
+  min-height:   min-content;
+}
+
 .username {
   color:     #53fc18;
   font-weight: bold;
@@ -37,7 +43,14 @@ body {
 }
 
 
+#chat {
+  display:        flex;
+  flex-direction: column;
+}
 
+#chat.newest-first {
+  flex-direction: column-reverse;
+}
 
 
 /* Message Animations */

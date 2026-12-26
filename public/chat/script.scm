@@ -1,12 +1,19 @@
-(define JSON                (js-eval "JSON"))
-(define document            (js-eval "document"))
-(define window              (js-eval "window"))
-(define event-source        (js-new event-source% "/events"))
-(define kick-platform-badge (js-obj "text" "Platform"
-                                    "type" "platform"))
+(load "/scheme/base.scm")
+(load "/scheme/browser/globals.scm")
+(load "/scheme/browser/dom.scm")
+(load "/scheme/loop.scm")
 
+(define event-source        (js-new event-source% "/events"))
+
+
+(define kick-platform-badge (js-obj "text"       "Platform"
+                                    "type"       "platform"
+                                    "background" "#00000000"))
+
+                                  
 (define config (let ([data (http-request "/chat/config.json")])
                     (js-invoke JSON parse data)))
+
 
 (define message-lifetime            (js-ref config message-lifetime))
 (define message-animation           (string->symbol (js-ref config message-animation-name)))
@@ -20,9 +27,49 @@
 
 (define background-index 0)
 
+(define (apply-message-direction!)
+  (let ([chat (get-element-by-id "chat")])
+    (js-invoke (js-ref chat class-list)
+               toggle 
+               "newest-first"
+               (eq? message-direction 'top))))
+
+
+(define (reverse-message-order!)
+  (let* ([chat     (get-element-by-id "chat")]
+         [messages (js-invoke chat query-selector-all ".message")]
+         [count    (js-ref messages length)])
+    (for ([i (sub1 count)] (>= i 0) (sub1 i))
+      (js-invoke chat append-child 
+        (js-invoke messages item i)))))
+
+(define (reload-config!)
+  (set! config 
+    (js-invoke JSON parse 
+      (http-request (format "/chat/config.json?t=~a" (js-eval "Date.now()")))))
+  (set! message-lifetime            (js-ref config message-lifetime))
+  (set! message-animation           (string->symbol (js-ref config message-animation-name)))
+  (set! animation-duration          (js-ref config message-animation-duration))
+  (set! message-exit-timeout        (js-ref config message-exit-timeout))
+  (set! message-limit               (js-ref config message-limit))
+
+  (let ([direction (string->symbol 
+                    (js-ref config message-direction))])
+    (unless (eq? direction message-direction)
+      (set! message-direction direction)))
+  
+  (apply-message-direction!)
+
+  (set! auto-scroll?                (js-ref config message-auto-scroll))
+  (set! message-background-sequence (string->symbol (js-ref config message-background-sequence)))
+  (set! message-backgrounds         (vector->list (js-ref config message-backgrounds)))
+  (enforce-message-limit!))
+
+
+
 ; KICK Emote Builder
 (define (make-kick-emote id name)
-  (let ([img (js-invoke document create-element "img")])
+  (let ([img (create-element "img")])
     (js-set! img class-name "emote")
     (js-set! img src
              (format "https://files.kick.com/emotes/~a/fullsize" id))
@@ -38,8 +85,8 @@
 
 ; KICK Badge Builder
 (define (make-kick-badge badge)
-  (let ([img  (js-invoke document create-element "img")]
-        [type {js-ref badge type}]
+  (let ([img  (create-element "img")]
+        [type (js-ref badge type)]
         [name (js-ref badge text)])
       (js-set! img class-name "badge")
       (js-set! img src
@@ -55,13 +102,12 @@
       (let ([result (js-invoke kick-emote-regex exec remaining)])
         (if (js-null? result)
             (js-invoke parent append-child
-                       (js-invoke document create-text-node remaining))
+                       (create-text-node remaining))
 
             (let ([parts (js-array->list result)])
               (js-invoke* parent
                 (append-child
-                 (js-invoke document create-text-node
-                            (list-ref parts 1)))
+                 (create-text-node (list-ref parts 1)))
                 (append-child
                  (make-kick-emote
                   (list-ref parts 2)
@@ -93,29 +139,36 @@
                                  (format "chat-~a-out ~ams ease-in forwards" 
                                          message-animation 
                                          animation-duration))
-                        (js-invoke window set-timeout 
-                                   (js-closure (lambda () (js-invoke message remove)))
-                                   message-exit-timeout)]
+                        (after message-exit-timeout
+                               (js-invoke message remove))]
 
     [else               (console-error (format "remove-message!: Invalid animation: ~a" 
                                                message-animation))]))
+
+
+(define (enforce-message-limit!)
+  (let* ([chat     (get-element-by-id "chat")]
+         [messages (js-invoke chat query-selector-all ".message:not(.exiting)")]
+         [count    (js-ref messages length)]
+         [excess   (- count message-limit)])
+      (for ([i 0]  (< i excess) (add1 i))
+          (remove-message! (js-invoke messages item i)))))
 
 ; Set message expiration schedule (if applicable)
 (define (set-message-expiration! message)
   (when (and (number? message-lifetime)
              (> message-lifetime 0))
-    (js-invoke window set-timeout 
-               (js-closure 
-                   (lambda ()
-                    (when (and (js-ref message is-connected)
-                               (not (js-invoke (js-ref message class-list)
-                                               contains "exiting")))
-                          (remove-message! message))))
-               message-lifetime)))
+    (after message-lifetime
+           (when (and (js-ref message is-connected)
+                      (not (js-invoke (js-ref message class-list)
+                                      contains "exiting")))
+                 (remove-message! message)))))
 
 ; Cycle through message background images (if applicable)
 (define (apply-message-background! message)
   (unless (null? message-backgrounds)
+    (js-invoke (js-ref message class-list) add 
+               "has-background")
     (js-set! (js-ref message style) background-image
              (format "url('~a')"
                      (list-ref message-backgrounds
@@ -124,7 +177,7 @@
     (case message-background-sequence
       [(linear) (set! background-index 
                       (if  (< background-index (- (length message-backgrounds) 1)) 
-                          (+ background-index 1)
+                           (+ background-index 1)
                            0))]
       [(random) 
        (set! background-index (random-integer (length message-backgrounds)))]
@@ -133,10 +186,10 @@
                                                   message-background-sequence))])))
 
 ; Append Messages to the chat
-(define (add-message username content username-color badges)
-  (let ([chat    (js-invoke document get-element-by-id "chat")]
-        [message (js-invoke document create-element "div")]
-        [user    (js-invoke document create-element "span")])
+(define (add-message! username content username-color badges)
+  (let ([chat    (get-element-by-id "chat")]
+        [message (create-element "div")]
+        [user    (create-element "span")])
     
     (js-set! message class-name "message")
     (apply-message-background! message)
@@ -157,22 +210,12 @@
     (animate-message message)
   
     (case message-direction 
-          [(bottom) (js-invoke chat append-child message)]
-          [(top)    (js-invoke chat prepend message)]
-          [else     (console-error 
-                         (format "add-message: Invalid message direction: ~a" 
+          [(bottom top) (js-invoke chat append-child message)]
+          [else         (console-error 
+                          (format "add-message: Invalid message direction: ~a" 
                                 message-direction))])
     
-    (let* ([messages (js-invoke chat query-selector-all ".message:not(.exiting)")]
-           [count    (js-ref messages length)]
-           [excess (- count message-limit)])
-      (let loop ([i 0])
-        (when (< i excess)
-          (case message-direction 
-                [(bottom) (remove-message! (js-invoke messages item i))]
-                [(top)    (remove-message! (js-invoke messages item (- count i 1)))])
-          (loop (+ i 1)))))
-
+    (enforce-message-limit!)
     (set-message-expiration! message)
 
     (when auto-scroll?
@@ -183,16 +226,20 @@
                          (format "add-message: Invalid message direction: ~a" 
                                  message-direction))]))))
 
+(apply-message-direction!)
 
 ; Event Listener
 (js-invoke event-source add-event-listener "message"
     (js-closure
      (lambda (event)
-       (let ([message (js-invoke (js-eval "JSON") 
-                                 parse 
-                                 (js-ref event data))])
-                                
-         (add-message (js-ref message username)
-                      (js-ref message content)
-                      (js-ref message color)
-                      (js-ref message badges))))))
+       (let ([message (js-invoke JSON parse (js-ref event data))])
+         (add-message! (js-ref message username)
+                       (js-ref message content)
+                       (js-ref message color)
+                       (js-ref message badges))))))
+
+
+(js-invoke event-source add-event-listener "config-updated"
+  (js-closure
+    (lambda (event)
+      (reload-config!))))
