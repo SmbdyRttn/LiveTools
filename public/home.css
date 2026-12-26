@@ -1,10 +1,10 @@
 .container {
-  display: flex;
+  display:         flex;
   justify-content: center;
   align-items:     left;
-  height: 2000;
-  width: 2999;
-  margin: 200px 200px;
+  height:          2000;
+  width:           2999;
+  margin:          200px 200px;
 }
 
 
