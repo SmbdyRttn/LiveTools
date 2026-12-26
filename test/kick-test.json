@@ -1,0 +1,15 @@
+{
+  "message_id": 1,
+  "created_at": 0,
+  "sender": 
+  {
+    "username": "TestUser",
+    "identity": 
+    {
+      "username_color": "#ABC9AB",
+      "badges":[]
+    }
+  },
+  "content": "Hello, World!", 
+  "emotes": []
+}
