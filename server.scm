@@ -12,7 +12,8 @@
          scheme/file
          scheme/string
          scheme/match
-         scheme/async-channel)
+         scheme/async-channel
+         scheme/file)
 
 ; Web Server Requires
 (require web-server/servlet-env
@@ -27,6 +28,8 @@
 
 (define-runtime-path public-directory "public")
 (define-runtime-path chat-output "public/chat/index.htm")
+(define-runtime-path chat-config "public/chat/config.json")
+(define-runtime-path settings-index "public/settings/index.htm")
 
 (define std:log (open-output-file "server.log" #:mode 'text #:exists 'replace))
 
@@ -37,8 +40,6 @@
 (current-output-port std:log)
 (current-error-port std:log)
 
-
-
 ; Default Homepage
 (define (home request)
   (response/xexpr
@@ -46,12 +47,13 @@
      (head
       (link ([rel "stylesheet"]
              [href "/home.css"]) "")
-      (title "Chat Widget"))
+      (title "Live Tools - Homepage"))
      (body
-      (h1 "Chat Widget")
+      (h1 "Live Tools - Home")
       (div ([class "column"])
                  (a ([href "/chat"]) "Open Overlay")
-                 (a ([href "/events"]) "Observe Event Relay"))))))
+                 (a ([href "/events"]) "Observe Event Relay")
+                 (a ([href "/settings"]) "Open Settings"))))))
 
 
 ; Projected Chat Overlay
@@ -81,20 +83,133 @@
 
         (let loop ()
           (define message (async-channel-get queue))
-          (displayln "SSE: Message received from queue")
-          (display "data: " out)
           
-          (write-json
-           (chat-message->jsexpr message)
-           out)
-
-          (display "\n\n" out)
+          (cond [(eq? message 'config-updated)
+                 (display "event: config-updated\n" out)
+                 (display "data: {}\n\n" out)]
+                [else
+                 (displayln "SSE: Message received from queue")
+                 (display "data: " out)
+          
+                 (write-json
+                  (chat-message->jsexpr message)
+                  out)
+                 
+                 (display "\n\n" out)])
+                 
           (flush-output out)
           (displayln "SSE: Message flushed successfully")
           (loop)))
       (lambda ()
         (chat-unsubscribe queue))))
    #:mime-type #"text/event-stream"))
+
+
+; Load Settings Page
+(define (load-settings request)
+  (response/full
+   200
+   #"OK"
+   (current-seconds)
+   #"text/html; charset=utf-8"
+   null
+   (list
+    (file->bytes settings-index))))
+
+
+(define (update-chat-settings! payload)
+  (let* ([config  (call-with-input-file chat-config read-json)]
+         [updated (for/fold ([result config])
+                            ([(key value) (in-hash payload)])
+                    (hash-set result key value))])
+    (call-with-atomic-output-file
+     chat-config
+     (lambda (out temporary-path)
+       (write-json updated out)))))
+
+
+(define (valid-chat-setting? key value)
+  (case key
+    [(messageLimit messageAnimationDuration)
+     (and (exact-integer? value)
+          (positive? value))]
+
+    [(messageExitTimeout)
+     (and (exact-integer? value)
+          (>= value 0))]
+    
+    [(messageLifetime)
+     (or (eq? value #f)
+         (and (exact-integer? value)
+              (>= value 0)))]
+
+    [(messageBackgrounds)
+     (valid-backgrounds? value)]
+    
+    [(messageAnimationName)
+     (and (member value '("none" "fade" "slide" "scale")) #t)]
+
+    [(messageDirection)
+     (and (member value '("top" "bottom")) #t)]
+
+    [(messageAutoScroll)
+     (boolean? value)]
+
+    [(messageBackgroundSequence)
+     (and (member value '("linear" "random")) #t)]
+
+    [else #f]))
+
+
+(define (valid-chat-settings? payload)
+  (and (hash? payload)
+       (positive? (hash-count payload))
+       (for/and ([(key value) (in-hash payload)])
+         (valid-chat-setting? key value))))
+
+; Save Settings
+(define (save-settings request)
+  (define body         (request-post-data/raw request))
+  (define content-type (headers-assq* #"Content-Type"
+                                      (request-headers/raw request)))
+  (define payload
+    (and content-type
+         (bytes=? (header-value content-type)
+                  #"application/json")
+         body
+         (with-handlers ([exn:fail:read?
+                          (lambda (ex) #f)])
+           (bytes->jsexpr body))))
+
+
+  (cond [(valid-chat-settings? payload)
+         (update-chat-settings! payload)
+         (chat-publish 'config-updated)
+         (response/full
+          200
+          #"OK"
+          (current-seconds)
+          #"text/plain"
+          null
+          '(#"OK"))]
+        [else
+         (response/full
+          400
+          #"Bad Request"
+          (current-seconds)
+          #"text/plain"
+          null
+          '(#"Invalid chat configuration!"))]))
+
+; Validate Backgrounds List
+(define (valid-backgrounds? backgrounds)
+  (and (list? backgrounds)
+       (andmap
+        (lambda (path)
+          (and (string? path)
+               (positive? (string-length path))))
+        backgrounds)))
+
 
 
 ;
@@ -105,11 +220,13 @@
 ; Main Dispatch
 (define-values (dispatch url-for)
   (dispatch-rules
-   [("")                        #:method "get" home]
-   [((string-arg) (string-arg)) #:method "get" get:dispatch-2]
+   [("")                        #:method "get"  home]
+   [((string-arg) (string-arg)) #:method "get"  get:dispatch-2]
    [((string-arg) (string-arg)) #:method "post" post:dispatch-2]
-   [("chat")                    #:method "get" chat]
-   [("events")                  #:method "get" events]))
+   [("chat")                    #:method "get"  chat]
+   [("events")                  #:method "get"  events]
+   [("settings")                #:method "get"  load-settings]
+   [("settings")                #:method "post" save-settings]))
 
 ; POST Twin Dispatch
 (define (post:dispatch-2 request catigory name)
