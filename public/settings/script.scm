@@ -1,6 +1,5 @@
 (load "/scheme/base.scm")
-(load "/scheme/browser/globals.scm")
-(load "/scheme/browser/dom.scm")
+(load "/scheme/browser.scm")
 (load "/scheme/loop.scm")
 
 (define chat-config 
@@ -40,7 +39,7 @@
          (js-ref chat-config message-direction))
 
 (js-set! message-auto-scroll checked 
-         (js-ref chat-config message-direction))
+         (js-ref chat-config message-auto-scroll))
 
 (js-set! message-background-sequence value 
          (js-ref chat-config message-background-sequence))
@@ -66,18 +65,17 @@
           (js-set! button text-content "Remove")
           (js-set! button type "button")
           
-          (js-invoke button add-event-listener "click"
-            (js-closure
+          (add-event-listener! button "click"
               (lambda (event)
                 (set! backgrounds (remove-at backgrounds index))
-                (render-backgrounds!))))
+                (render-backgrounds!)))
           
-          (js-invoke* row 
-            (append-child preview)
-            (append-child path)
-            (append-child button))
+          (append-children! row 
+                            preview
+                            path
+                            button)
           
-          (js-invoke background-list append-child row))
+          (append-child! background-list row))
       (loop (cdr remaining) (add1 index)))))
 
 
@@ -87,24 +85,24 @@
         [exit-timeout       (js-ref message-exit-timeout value-as-number)]
         [animation-duration (js-ref message-animation-duration value-as-number)])
        (if (and (integer? limit) (> limit 0)
-                (integer? lifetime)
-                (integer? animation-duration)
-                (integer? exit-timeout) (> exit-timeout 0))
+                (integer? lifetime) (>= lifetime 0)
+                (integer? animation-duration) (> animation-duration 0)
+                (integer? exit-timeout) (>= exit-timeout 0))
            (let* ([payload (js-obj 
-                              "messageLifetime"           lifetime
-                              "messageLimit"              limit
-                              "messageExitTimeout"        exit-timeout
-                              "messageAnimationDuration"  animation-duration
-                              "messageAnimationName"      (js-ref message-animation-name value)
-                              "messageDirection"          (js-ref message-direction value)
-                              "messageAutoScroll"         (js-ref message-auto-scroll checked)
-                              "messageBackgroundSequence" (js-ref message-background-sequence value)
-                              "messageBackgrounds"        (list->js-array backgrounds))]
+                              message-lifetime            lifetime
+                              message-limit               limit
+                              message-exit-timeout        exit-timeout
+                              message-animation-duration  animation-duration
+                              message-animation-name      (js-ref message-animation-name value)
+                              message-direction           (js-ref message-direction value)
+                              message-auto-scroll         (js-ref message-auto-scroll checked)
+                              message-background-sequence (js-ref message-background-sequence value)
+                              message-backgrounds         (list->js-array backgrounds))]
                   [options (js-obj 
-                              "method"  "POST"
-                              "headers" (js-obj 
+                              method  "POST"
+                              headers (js-obj 
                                           "Content-Type" "application/json")
-                              "body"    (js-invoke JSON stringify payload))]
+                              body    (js-invoke JSON stringify payload))]
                   [request (js-invoke window fetch "/settings" options)])
                 (js-invoke 
                   (js-invoke request then 
@@ -114,24 +112,26 @@
                                  (if (js-ref response ok)
                                      "Settings Saved!"
                                      "Unable to save Settings!")))))
-                  catch (lambda (error) (js-set! save-status text-content 
-                                                 "Connection Failed!"))))
+                  catch (js-closure
+                          (lambda (error)
+                            (js-set! save-status text-content "Connection Failed!")))))
            (js-set! save-status text-content 
-                    "Enter a Positive Integer"))))
+                    "Enter valid whole numbers within the field limits."))))
 
 
-($ (save-settings) add-event-listener "click"
-  (js-closure
-    (lambda (event) (save-settings!))))
+(define-event-listener (on-save-settings event)
+  (save-settings!))
 
-($ (add-background) add-event-listener "click"
-  (js-closure
-   (lambda (event) 
-      (let ([path (js-ref background-path value)])
-        (unless (string=? path "")
-          (set! backgrounds (append backgrounds (list path)))
-          (js-set! background-path value "")
-          (render-backgrounds!))))))
+($ (save-settings) add-event-listener "click"  on-save-settings)
+
+(define-event-listener (on-add-background event)
+  (let ([path (js-ref background-path value)])
+    (unless (string=? path "")
+      (set! backgrounds (append backgrounds (list path)))
+      (js-set! background-path value "")
+      (render-backgrounds!))))
+
+($ (add-background) add-event-listener "click" on-add-background)
 
 
 (render-backgrounds!)

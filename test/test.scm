@@ -32,7 +32,7 @@
 
 
 (define test-body
-  (file->bytes "tests/kick-test.json"))
+  (file->bytes "test/kick-test.json"))
 
 
 (define (print-test-request message-id offset)
@@ -64,7 +64,7 @@
     "-H \"Kick-Event-Message-Id: ~a\" "
     "-H \"Kick-Event-Message-Timestamp: ~a\" "
     "-H \"Kick-Event-Signature: ~a\" "
-    "--data-binary \"@tests/kick-test.json\"\n\n")
+    "--data-binary \"@test/kick-test.json\"\n\n")
    message-id
    timestamp
    signature))

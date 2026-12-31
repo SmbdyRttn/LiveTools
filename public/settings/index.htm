@@ -5,7 +5,7 @@
     <title>
       Live Tools - Chat Settings
     </title>
-    <script src="https://cdn.jsdelivr.net/gh/SmbdyRttn/Biwascheme-Interop@v0.8.3-interop.3/dist/biwascheme.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/SmbdyRttn/Biwascheme-Interop@v0.8.3-interop.4/dist/biwascheme.js"></script>
   </head>
   <body>
     <main class="container">
@@ -63,8 +63,14 @@
           <button id="add-background" type="button">Add</button>
         </div>
       </div>
-      <div>
+      <div class="button-column">
         <button id="save-settings" type="button">Save Settings</button>
+        <form action="/quit" method="get">
+          <button type="submit">End Session</button>
+        </form>
+        <form action="/chat/reset" method="post">
+          <button type="submit">Reset Overlay</button>
+        </form> 
       </div>
       <a href="/">Home</a> 
       <p id="save-status" role="status"></p>

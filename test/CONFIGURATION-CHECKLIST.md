@@ -69,3 +69,20 @@ server on port 8767 only for its own tests.
 
 Restore the backed-up configuration when finished. Restart or reload the
 overlay after restoring it manually. Record the results before publishing.
+
+## Launcher, session controls and message layout
+
+- [ ] Copy `launch.example.json` to `launch.json`, configure both executable
+  paths, and run the launcher from source and as a compiled executable.
+- [ ] Confirm one production server and one ngrok process start.
+- [ ] From settings, reset the overlay; all connected overlays clear
+  immediately and their live background indices return to zero. Saved settings
+  remain unchanged and new messages display normally.
+- [ ] Use Restart Session on the homepage; Racket restarts, ngrok remains
+  running, settings persist and connected overlays reconnect.
+- [ ] Use End Session; the launcher terminates both managed processes.
+- [ ] Confirm session management endpoints are not publicly accessible through
+  the ngrok tunnel.
+- [ ] Verify short and long messages, uninterrupted strings and emotes.
+  Badges and username remain above the message body and taller boxes fit the
+  complete text in both display directions.

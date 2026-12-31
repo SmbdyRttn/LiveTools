@@ -1,14 +1,13 @@
 (load "/scheme/base.scm")
-(load "/scheme/browser/globals.scm")
-(load "/scheme/browser/dom.scm")
+(load "/scheme/browser.scm")
 (load "/scheme/loop.scm")
 
 (define event-source        (js-new event-source% "/events"))
 
 
-(define kick-platform-badge (js-obj "text"       "Platform"
-                                    "type"       "platform"
-                                    "background" "#00000000"))
+(define kick-platform-badge (js-obj text       "Platform"
+                                    type       "platform"
+                                    background "#00000000"))
 
                                   
 (define config (let ([data (http-request "/chat/config.json")])
@@ -40,7 +39,7 @@
          [messages (js-invoke chat query-selector-all ".message")]
          [count    (js-ref messages length)])
     (for ([i (sub1 count)] (>= i 0) (sub1 i))
-      (js-invoke chat append-child 
+      (append-child! chat 
         (js-invoke messages item i)))))
 
 (define (reload-config!)
@@ -61,8 +60,14 @@
   (apply-message-direction!)
 
   (set! auto-scroll?                (js-ref config message-auto-scroll))
-  (set! message-background-sequence (string->symbol (js-ref config message-background-sequence)))
-  (set! message-backgrounds         (vector->list (js-ref config message-backgrounds)))
+  (let ([sequence    (string->symbol (js-ref config message-background-sequence))]
+        [backgrounds (vector->list (js-ref config message-backgrounds))])
+    ; A changed background list or sequence starts at the first image.
+    (unless (and (eq? sequence message-background-sequence)
+                 (equal? backgrounds message-backgrounds))
+      (set! background-index 0))
+    (set! message-background-sequence sequence)
+    (set! message-backgrounds backgrounds))
   (enforce-message-limit!))
 
 
@@ -187,26 +192,32 @@
 
 ; Append Messages to the chat
 (define (add-message! username content username-color badges)
-  (let ([chat    (get-element-by-id "chat")]
-        [message (create-element "div")]
-        [user    (create-element "span")])
+  (let ([chat         (get-element-by-id "chat")]
+        [message      (create-element "div")]
+        [message-head (create-element "div")]
+        [user         (create-element "span")])
     
-    (js-set! message class-name "message")
+    (css:add-class! message "message")
     (apply-message-background! message)
-    (js-set! user class-name "username")
-    (js-set! user text-content (string-append username ": "))
+    (css:add-class! user "username")
+    (js-set! user text-content username)
     (when (string? username-color)
           (js-set! (js-ref user style) color username-color))
     
-    (js-invoke message append-child (make-kick-badge kick-platform-badge))
+    (append-child! message (make-kick-badge kick-platform-badge))
     
     (for-each
       (lambda (badge)
-        (js-invoke message append-child (make-kick-badge badge)))
+        (append-child! message (make-kick-badge badge)))
       (js-array->list badges))
 
-    (js-invoke message append-child user)
-    (append-kick-content message content)
+    (append-child! message user)
+
+    (let ([message-body (make-element "div")])
+         (css:add-class! message-body "message-content")
+         (append-kick-content message-body content)
+         (append-child! message message-body))    
+    
     (animate-message message)
   
     (case message-direction 
@@ -226,20 +237,27 @@
                          (format "add-message: Invalid message direction: ~a" 
                                  message-direction))]))))
 
+; Reset the Chat Overlay
+(define (reset-overlay!)
+  (remove-children! (get-element-by-id "chat"))
+  (set! background-index 0))
+
 (apply-message-direction!)
 
-; Event Listener
-(js-invoke event-source add-event-listener "message"
-    (js-closure
-     (lambda (event)
-       (let ([message (js-invoke JSON parse (js-ref event data))])
-         (add-message! (js-ref message username)
-                       (js-ref message content)
-                       (js-ref message color)
-                       (js-ref message badges))))))
-
-
-(js-invoke event-source add-event-listener "config-updated"
-  (js-closure
+; Event Listeners
+(define on-message 
+  (add-event-listener! event-source "message"
     (lambda (event)
-      (reload-config!))))
+      (let ([message (js-invoke JSON parse (js-ref event data))])
+       (add-message! (js-ref message username)
+                     (js-ref message content)
+                     (js-ref message color)
+                     (js-ref message badges))))))
+
+(define on-config-updated 
+  (add-event-listener! event-source "config-updated" 
+    (lambda (event) (reload-config!))))
+
+(define on-overlay-reset 
+  (add-event-listener! event-source "overlay-reset"
+    (lambda (event) (reset-overlay!))))

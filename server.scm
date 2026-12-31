@@ -18,6 +18,7 @@
 ; Web Server Requires
 (require web-server/servlet-env
          web-server/http/xexpr
+         web-server/http/redirect
          web-server/http/request-structs
          web-server/http/response-structs
          web-server/dispatch
@@ -51,9 +52,16 @@
      (body
       (h1 "Live Tools - Home")
       (div ([class "column"])
-                 (a ([href "/chat"]) "Open Overlay")
-                 (a ([href "/events"]) "Observe Event Relay")
-                 (a ([href "/settings"]) "Open Settings"))))))
+           (h3 "Navigate:")
+           (a ([href "/chat"])     "Chat Overlay")
+           (a ([href "/settings"]) "Chat Settings")
+           (a ([href "/events"])   "Event Relay"))
+      (div ([class "column"])
+           (h3 "Session:")
+           (form ([action "/quit"] [method "get"])
+                 (button ([type "submit"]) "End Session"))
+           (form ([action "/restart"] [method "post"])
+                 (button ([type "submit"]) "Restart Session")))))))
 
 
 ; Projected Chat Overlay
@@ -86,6 +94,9 @@
           
           (cond [(eq? message 'config-updated)
                  (display "event: config-updated\n" out)
+                 (display "data: {}\n\n" out)]
+                [(eq? message 'overlay-reset)
+                 (display "event: overlay-reset\n" out)
                  (display "data: {}\n\n" out)]
                 [else
                  (displayln "SSE: Message received from queue")
@@ -211,10 +222,22 @@
         backgrounds)))
 
 
+; Reset the Chat Overlay
+(define (reset-chat-overlay request)
+  (chat-publish 'overlay-reset)
+  (redirect-to "/" see-other))
 
 ;
 ; Server 
 ;
+
+; Restart the Server
+
+(define restart-requested? #f)
+
+(define (restart-session request)
+  (set! restart-requested? #t)
+  (redirect-to "/quit" see-other))
 
 
 ; Main Dispatch
@@ -226,7 +249,8 @@
    [("chat")                    #:method "get"  chat]
    [("events")                  #:method "get"  events]
    [("settings")                #:method "get"  load-settings]
-   [("settings")                #:method "post" save-settings]))
+   [("settings")                #:method "post" save-settings]
+   [("restart")                 #:method "post" restart-session]))
 
 ; POST Twin Dispatch
 (define (post:dispatch-2 request catigory name)
@@ -234,7 +258,10 @@
     ['webhooks (match  (string->symbol name)
                  ['kick   (kick:webhook request)]
                  [_       (next-dispatcher)])]
-    (_ (next-dispatcher))))
+    ['chat     (match (string->symbol name)
+                 ['reset  (reset-chat-overlay request)]
+                 [_       (next-dispatcher)])]
+    [_ (next-dispatcher)]))
 
 ; GET Twin Dispatch
 (define (get:dispatch-2 request catigory name)
@@ -257,4 +284,7 @@
                 #:servlet-path "/"
                 #:servlet-regexp #rx""
                 #:extra-files-paths (list public-directory)
-                #:launch-browser? #f)
+                #:launch-browser? #f
+                #:quit? #t)
+
+(exit (if restart-requested? 75 0))

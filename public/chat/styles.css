@@ -14,12 +14,22 @@ body {
   background-size:     cover;
   background-position: center;
   background-repeat:   no-repeat;
+  overflow-wrap:       anywhere;
+  white-space:         normal;
+  min-width:           0;
+  flex-shrink:         0;
 }
 
 .message.has-background {
   box-sizing:   border-box;
-  aspect-ratio: 5 / 1;
-  min-height:   min-content;
+  min-height:   calc((100vw - 20px) / 5);
+  height:       auto;
+}
+
+.message-content {
+  margin-top:    4px;
+  overflow-wrap: anywhere;
+  white-space:   pre-wrap;
 }
 
 .username {
