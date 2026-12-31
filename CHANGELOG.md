@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.2.0
+
+### Added
+
+- Platform-aware browser chat rendering using the existing normalized
+  platform identifier.
+- Shared browser badge construction and centralized platform loading via
+  `public/scheme/platform.scm`.
+- Isolated KICK emote rendering in
+  `public/scheme/platform/providers/kick.scm`.
+- Plain-text rendering without KICK badges or emotes for unsupported platforms.
+- Platform rendering regression checks for the pre-release.
+
+### Changed
+
+- The overlay delegates badge and content rendering to the platform layer.
+- Removed the temporary synthetic test message from production startup.
+- Ignore local launcher configuration and compiled launcher output; retain the
+  example configuration. Apply LF enforcement only to browser Scheme files.
+
+### Compatibility
+
+- KICK is still the only supported live provider. No Rumble integration yet.
+- The server, launcher, normalized message schema, message bus, webhook
+  verification, ngrok policy and overlay configuration are unchanged from
+  v0.1.1.
+
+### Validation
+
+- Platform-aware rendering was validated by the project author during
+  development. Re-run the final release checklist on the packaged version
+  before publishing; live integration tests were not run during packaging.
+
 ## 0.1.1
 
 ### Added

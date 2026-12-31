@@ -4,13 +4,15 @@ Live streaming tools written in Scheme, using Racket on the server and
 [BiwaScheme Interop](https://github.com/SmbdyRttn/Biwascheme-Interop) in the
 browser. The current working component is an OBS-compatible KICK chat overlay.
 
-**Version:** 0.1.1 — development pre-release.
+**Version:** 0.2.0 — development pre-release.
 
 ## Features
 
 - KICK chat messages received through signed webhooks and relayed through
   Server-Sent Events (SSE).
 - Normalized chat messages, username colours, platform/user badges and emotes.
+- Platform-aware overlay rendering, with a reusable badge builder, isolated
+  KICK emote handling and a plain-text fallback for unsupported platforms.
 - Subscriber cleanup and duplicate webhook message suppression.
 - Local browser-based settings with validated JSON persistence and live updates
   across connected overlays.
@@ -156,6 +158,18 @@ overlay resets emit `overlay-reset`.
 
 No synthetic message publisher runs in the production server.
 
+## Platform support
+
+KICK remains the only supported live chat provider in v0.2.0. The server
+normalizes messages with a platform identifier, and the overlay passes that
+identifier to the browser platform layer. Unsupported platform identifiers
+render plain text without KICK-specific badges or emotes. This is a rendering
+fallback, not a new message source or webhook endpoint.
+
+The browser platform entry point is `public/scheme/platform.scm`, which loads
+the shared badge module and KICK-specific rendering module. Server providers
+remain under `providers/`. Rumble and other integrations are future work.
+
 ## Connecting KICK
 
 1. Create your own developer app in KICK and enable webhooks. Enable the
@@ -274,6 +288,11 @@ LiveTools/
     chat/                  Overlay, default configuration, backgrounds and badges
     settings/              Configuration UI
     scheme/                Reusable Scheme and browser utility modules
+      platform.scm         Browser platform module loader
+      platform/
+        badge.scm           Shared badge building and platform dispatch
+        providers/
+          kick.scm          KICK emote rendering
   test/                    Automated tests and manual regression checklist
   ngrok-policy.yml
   VERSION
@@ -285,8 +304,10 @@ The other provider drafts and root entry points are development scaffolding,
 not supported features. `SSE-FIX.md` is retained as a historical engineering
 note.
 
-Browser Scheme sources must use LF line endings. In VS Code, select **LF**
-rather than **CRLF** in the bottom-right status bar before saving these files.
+Browser-side Scheme sources under `public/` must use LF line endings. In
+VS Code, select **LF** rather than **CRLF** in the bottom-right status bar
+before saving these files. The Git attributes rule applies only to these
+client scripts; server-side Racket modules do not require this restriction.
 
 ## License
 

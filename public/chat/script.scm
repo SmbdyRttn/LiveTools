@@ -1,14 +1,9 @@
 (load "/scheme/base.scm")
 (load "/scheme/browser.scm")
 (load "/scheme/loop.scm")
+(load "/scheme/platform.scm")
 
 (define event-source        (js-new event-source% "/events"))
-
-
-(define kick-platform-badge (js-obj text       "Platform"
-                                    type       "platform"
-                                    background "#00000000"))
-
                                   
 (define config (let ([data (http-request "/chat/config.json")])
                     (js-invoke JSON parse data)))
@@ -70,57 +65,6 @@
     (set! message-backgrounds backgrounds))
   (enforce-message-limit!))
 
-
-
-; KICK Emote Builder
-(define (make-kick-emote id name)
-  (let ([img (create-element "img")])
-    (js-set! img class-name "emote")
-    (js-set! img src
-             (format "https://files.kick.com/emotes/~a/fullsize" id))
-    (js-set! img alt name)
-    (js-set! img title name)
-    img))
-
-; KICK Emote RegEx
-; Format:
-;  [emote:5756666:DonoWall]
-(define kick-emote-regex
-  (js-eval "/^([^]*?)[[]emote:([0-9]+):((?:(?![[]|]).)+)]/"))
-
-; KICK Badge Builder
-(define (make-kick-badge badge)
-  (let ([img  (create-element "img")]
-        [type (js-ref badge type)]
-        [name (js-ref badge text)])
-      (js-set! img class-name "badge")
-      (js-set! img src
-               (format "/chat/badges/kick/~a.svg" type))
-      (js-set! img alt name)
-      (js-set! img title name)
-    img))
-
-; Append KICK Content
-(define (append-kick-content parent content)
-  (let loop ([remaining content])
-    (unless (string=? remaining "")
-      (let ([result (js-invoke kick-emote-regex exec remaining)])
-        (if (js-null? result)
-            (js-invoke parent append-child
-                       (create-text-node remaining))
-
-            (let ([parts (js-array->list result)])
-              (js-invoke* parent
-                (append-child
-                 (create-text-node (list-ref parts 1)))
-                (append-child
-                 (make-kick-emote
-                  (list-ref parts 2)
-                  (list-ref parts 3))))
-
-              (loop (substring remaining
-                               (string-length (car parts))
-                               (string-length remaining)))))))))
 
 ; Animate the Message (or not)
 (define (animate-message message)
@@ -191,7 +135,7 @@
                                                   message-background-sequence))])))
 
 ; Append Messages to the chat
-(define (add-message! username content username-color badges)
+(define (add-message! platform username content username-color badges)
   (let ([chat         (get-element-by-id "chat")]
         [message      (create-element "div")]
         [message-head (create-element "div")]
@@ -204,18 +148,12 @@
     (when (string? username-color)
           (js-set! (js-ref user style) color username-color))
     
-    (append-child! message (make-kick-badge kick-platform-badge))
-    
-    (for-each
-      (lambda (badge)
-        (append-child! message (make-kick-badge badge)))
-      (js-array->list badges))
-
+    (append-platform-badges! platform message badges)
     (append-child! message user)
 
     (let ([message-body (make-element "div")])
          (css:add-class! message-body "message-content")
-         (append-kick-content message-body content)
+         (append-platform-content! platform message-body content)
          (append-child! message message-body))    
     
     (animate-message message)
@@ -249,7 +187,8 @@
   (add-event-listener! event-source "message"
     (lambda (event)
       (let ([message (js-invoke JSON parse (js-ref event data))])
-       (add-message! (js-ref message username)
+       (add-message! (js-ref message platform)
+                     (js-ref message username)
                      (js-ref message content)
                      (js-ref message color)
                      (js-ref message badges))))))

@@ -86,3 +86,27 @@ overlay after restoring it manually. Record the results before publishing.
 - [ ] Verify short and long messages, uninterrupted strings and emotes.
   Badges and username remain above the message body and taller boxes fit the
   complete text in both display directions.
+## v0.2.0 platform rendering (pre-release)
+
+- [ ] On a fresh launch or hard refresh, the overlay starts empty and the
+  browser console reports no loading or unbound-procedure errors.
+- [ ] Send live KICK messages with plain text, user badges, colours, multiple
+  emotes and long text; confirm appearance matches the v0.1.1 baseline.
+- [ ] Open two overlays and confirm both receive and render the same messages.
+- [ ] Test unsupported-platform fallback temporarily by appending this call
+  to the end of `public/chat/script.scm`, then hard-refreshing the overlay:
+
+  ```scheme
+  (add-message! "TEST"
+                "TestUser"
+                "<b>Plain text</b> [emote:5756666:Test]"
+                "#00FF00"
+                '())
+  ```
+
+  Confirm the text is literal, no KICK badges or emote images are rendered,
+  and the username colour is applied. Remove the temporary call and refresh
+  again. No test message should remain in the release source.
+- [ ] Re-run the previous settings, reset, restart, animation, background
+  and layout regressions against this release candidate.
+- [ ] Confirm only the KICK webhook route is accessible through ngrok.
